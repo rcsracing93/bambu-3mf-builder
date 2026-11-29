@@ -41,6 +41,13 @@ More prompts and what to give Claude: [docs/using-in-claude.md](docs/using-in-cl
 - Every setting is checked against the Studio option table (name, type, range, allowed values) before anything is written.
 - Python 3.8 or newer, standard library only. No network calls.
 
+### The calibration temperature tower
+
+`[temperature_tower] shape = "calibration"` needs no model. Each 8 mm band has its temperature cut into the front, overhangs at 45, 30
+and 20 degrees from horizontal, a 15 mm bridge, two stringing pins and a 1.5 mm thin fin. The builder turns off the scarf seam and
+"alternate extra wall" for the tower, and adds a 5 mm outer brim for warping materials (ASA, ABS, PC, PA, the CF and GF types). Your
+`[settings]` win. The new geometry is validated and test-sliced, not print-tested. Details in [references/job-format.md](references/job-format.md).
+
 Built for Bambu Studio **2.8.2**, **2.9.1** and **2.9.2**. The builder picks the one installed on your computer, or the newest if none is found. A newer Studio release does not stop it: the file is built for the newest supported version with a warning, and Studio opens it with all settings. Not made by or affiliated with Bambu Lab.
 
 | Studio version | Build | Validate | Patch mode | Real-slicer tests |

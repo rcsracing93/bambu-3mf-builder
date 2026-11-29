@@ -220,14 +220,26 @@ The default range is five bands (preset temperature +10, +5, 0, -5, -10), highes
 first-layer temperature: the builder sets `nozzle_temperature` and `nozzle_temperature_initial_layer` to it (a warning says so if your job set
 other values). Each later band starts with a temperature change on its first layer.
 
-Each band is 8 mm high on a 2 mm base plate under band 1 (35.2 x 20 mm; the body is 29.2 x 14 mm). A band has:
+Each band is 8 mm high on a 2 mm base plate under band 1 (42.2 x 20 mm; the body is 36.2 x 14 mm). A band has:
 
 - the temperature number, 3.6 mm high, 0.6 mm deep in the front face (7-segment digits, negative parts);
-- an overhang on the right: the underside rises at 45 degrees for 2 mm, then at 30 degrees for 2 mm (angles from the horizontal plane),
-  held by a 4 mm wall;
-- a slot with a 1.2 mm roof that bridges 10 mm;
-- two 3 mm pins, side by side 6 mm apart, 5.6 mm tall, in the slot. Seen from the front, stringing shows in the gap between them.
-  Nothing needs support.
+- an overhang on the right: the underside rises at 45 degrees for 2 mm, then at 30 degrees for 2 mm, then at 20 degrees for 2 mm
+  (angles from the horizontal plane; 20 degrees from horizontal is 70 degrees from vertical), held by a 4 mm wall;
+- a slot with a 1.2 mm roof that bridges 15 mm;
+- two 3 mm pins, side by side 6 mm apart, 5.6 mm tall, in the slot. Seen from the front, stringing shows in the gap between them;
+- a 1.5 mm thin fin, 8 mm front to back and 5.6 mm tall, in the slot to the right of the pins, one per band. Nothing needs support.
+
+The builder also writes these object settings on the tower:
+
+| Setting | Value | When |
+| :-- | :-- | :-- |
+| `override_filament_scarf_seam_setting`, `seam_slope_type` | `true`, `"none"` | Always. No scarf seam. Studio reads `seam_slope_type` only when the override is on. |
+| `alternate_extra_wall` | `false` | Always. |
+| `brim_type`, `brim_width`, `brim_object_gap` | `"outer_only"`, 5 mm, 0.1 mm (`PETG-CF`: 0.25 mm) | Only for a warping filament type: `ABS`, `ABS-GF`, `ASA`, `ASA-AERO`, `ASA-CF`, `PC`, `PA`, `PA-CF`, `PA-GF`, `PA6-CF`, `PPA-CF`, `PPA-GF`, `PPS`, `PPS-CF`, `PET-CF`, `PETG-CF`. |
+
+A key that your job sets in `[settings]` (or through a recipe) wins: the builder does not write that key on the object.
+`brim_type = "no_brim"` removes the whole brim. A scarf key in the job (or `filament_scarf_seam_type` in `[filament.settings]`) turns off
+both scarf keys of the builder. Bambu Studio has no "reverse on overhang" setting, so there is none to turn off.
 
 For a tower that survives removal from the plate, use at least 3 walls and 15% infill; silk filaments in particular have weak layer bonds.
 

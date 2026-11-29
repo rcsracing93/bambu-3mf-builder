@@ -364,7 +364,48 @@ def _calibration_tower(tw, job, ps, by, chk, nfil):
     parts = [{"name": "Tower body", "mesh": "calibration_tower", "mesh_obj": body, "filament": 1, "type": "normal_part", "units": "mm", "settings": {}}]
     for t, m in labels:
         parts.append({"name": m.name, "mesh": "calibration_tower_%d" % t, "mesh_obj": m, "filament": 1, "type": "negative_part", "units": "mm", "settings": {}})
-    job.objects.append({"name": "Calibration tower", "plate": 1, "position": None, "copies": 1, "parts": parts, "settings": {}})
+    settings, info = _tower_settings(job, ps, by, f0, chk)
+    job.calibration.update(info)
+    job.objects.append({"name": "Calibration tower", "plate": 1, "position": None, "copies": 1, "parts": parts, "settings": settings})
+
+
+# Filament types (Studio filament_type values) that warp enough to lift a tall tower: these get a brim on the calibration tower.
+# PLA, PETG, PCTG, TPU and their support materials do not.
+WARPING_TYPES = ("ABS", "ABS-GF", "ASA", "ASA-AERO", "ASA-CF", "PC", "PA", "PA-CF", "PA-GF", "PA6-CF", "PPA-CF", "PPA-GF",
+                 "PPS", "PPS-CF", "PET-CF", "PETG-CF")
+TOWER_BRIM_WIDTH = 5.0
+TOWER_BRIM_GAP = 0.1                  # the process presets' own value
+TOWER_BRIM_GAP_PETG = 0.25            # PETG fuses to a tight brim (lint.py rule 6)
+SCARF_KEYS = ("override_filament_scarf_seam_setting", "seam_slope_type")
+
+
+def _tower_settings(job, ps, by, f0, chk):
+    """Object settings of the calibration tower. A key the job sets in [settings] (or through a recipe) is left to the job:
+    an object setting would win over it in Studio.
+
+    - Scarf seam off. Studio reads seam_slope_type only when override_filament_scarf_seam_setting is on (GCode.cpp), and uses the
+      filament's filament_scarf_seam_type otherwise, so both keys are set. A job that sets either one, or the filament key, is left alone.
+    - alternate_extra_wall off. (Orca also turns off overhang_reverse; Bambu Studio has no such setting.)
+    - A brim for a warping material: outer only, 5 mm."""
+    want = {}
+    if not any(k in job.settings for k in SCARF_KEYS) and "filament_scarf_seam_type" not in f0["settings"]:
+        want["override_filament_scarf_seam_setting"] = True
+        want["seam_slope_type"] = "none"
+    if "alternate_extra_wall" not in job.settings:
+        want["alternate_extra_wall"] = False
+    ftype = f0["settings"].get("filament_type") or ps.resolve("filament", f0["preset"])[0].get("filament_type")
+    if isinstance(ftype, (list, tuple)):
+        ftype = ftype[0] if ftype else ""
+    ftype = str(ftype or "").upper()
+    brim = {}
+    if ftype in WARPING_TYPES and str(job.settings.get("brim_type", "")) != "no_brim":
+        gap = TOWER_BRIM_GAP_PETG if ftype.startswith("PETG") else TOWER_BRIM_GAP
+        for k, v in (("brim_type", "outer_only"), ("brim_width", TOWER_BRIM_WIDTH), ("brim_object_gap", gap)):
+            if k not in job.settings:
+                brim[k] = v
+    want.update(brim)
+    where = "calibration tower settings"
+    return _settings_table(want, ("print",), by, ps.version, where, chk, where), {"filament_type": ftype}
 
 
 def _user_warning(chk, where, name, meta, cfg, ps):

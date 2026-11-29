@@ -26,6 +26,21 @@ def _info(v):
     return str(v)
 
 
+def _tower_brim(job, cfg):
+    """The brim of the calibration tower: object settings (the builder's), else the job or preset values."""
+    so = job.objects[0]["settings"]
+
+    def get(k, default=None):
+        v = so.get(k, cfg.get(k, default))
+        return v[0] if isinstance(v, list) else v
+    btype = get("brim_type", "auto_brim")
+    by_builder = any(k in so for k in ("brim_type", "brim_width", "brim_object_gap"))
+    who = "added for %s" % job.calibration["filament_type"] if by_builder else "from the job or the preset; the builder adds none"
+    if btype in ("no_brim", "auto_brim"):
+        return "Tower brim: %s (%s)" % (btype, who)
+    return "Tower brim: %s, %s mm wide, gap %s mm (%s)" % (btype, get("brim_width"), get("brim_object_gap"), who)
+
+
 def format_summary(job, s):
     cfg = s.config
     n = s.result.n
@@ -61,6 +76,7 @@ def format_summary(job, s):
         t = job.calibration["temps"]
         L.append("")
         L.append("Calibration tower: %d bands of 8 mm, %d C at the bottom down to %d C at the top" % (len(t), t[0], t[-1]))
+        L.append("  " + _tower_brim(job, cfg))
     cal = getattr(job, "calib_job", None)
     if cal:
         L.append("")
@@ -155,7 +171,8 @@ def format_summary_md(job, s, slice_info=None):
     L.append("")
     if getattr(job, "calibration", None):
         t = job.calibration["temps"]
-        L += ["## Calibration tower", "", "- %d bands of 8 mm: %s C, bottom to top (the first band's temperature is also the first-layer temperature)" % (len(t), ", ".join(str(x) for x in t)), ""]
+        L += ["## Calibration tower", "", "- %d bands of 8 mm: %s C, bottom to top (the first band's temperature is also the first-layer temperature)" % (len(t), ", ".join(str(x) for x in t)),
+              "- " + _tower_brim(job, cfg), ""]
     cal = getattr(job, "calib_job", None)
     if cal:
         L += ["## Calibration print", "", "- Type: %s (%d object%s)" % (cal["type"], len(cal["objects"]), "" if len(cal["objects"]) == 1 else "s")]

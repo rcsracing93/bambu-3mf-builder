@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.0 (2026-11-29)
+
+Everything here is validated (built, checked and sliced in a real Bambu Studio), not print-tested.
+
+### Calibration temperature tower
+- The bridge in each band is 15 mm (was 10 mm).
+- A third overhang step at 20 degrees from horizontal (70 degrees from vertical), after the 45 and 30 degree steps.
+- A 1.5 mm thin fin in each band, beside the two stringing pins.
+- The footprint is 42.2 x 20 mm (was 35.2 x 20 mm). Band height (8 mm), the labels and the temperature changes are the same.
+- Scarf seam and "alternate extra wall" are turned off for the tower object.
+- A 5 mm outer brim for warping filament types (ABS, ASA, PC, PA, PPA, PPS and the listed CF and GF types). The gap is 0.1 mm, and
+  0.25 mm for PETG-CF. The summary names the brim.
+- A setting that the job sets in `[settings]` wins.
+- Tower files differ from 1.3.0. Every other example builds byte-identical to 1.3.0.
+
 ## 1.3.0 (2026-11-27)
 
 Everything here is validated (built, checked and sliced in a real Bambu Studio), not print-tested.

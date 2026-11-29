@@ -993,7 +993,7 @@ Layer G-code (4 steps)
 
 ## calibration_tower
 
-A ready-made calibration temperature tower, no mesh needed: five 8 mm bands from 230 C (preset 220 C + 10) down to 210 C, each with its temperature cut into the front, a 45 and a 30 degree overhang, a 10 mm bridge and two stringing pins.
+A ready-made calibration temperature tower, no mesh needed: five 8 mm bands from 230 C (preset 220 C + 10) down to 210 C, each with its temperature cut into the front, overhangs at 45, 30 and 20 degrees from horizontal, a 15 mm bridge, a 1.5 mm thin fin and two stringing pins.
 
 Top view (left) and front view (right) of what Studio sliced, drawn from the G-code (`tests/make_gallery.py`):
 
@@ -1028,9 +1028,10 @@ Filaments
   1  #FF8000  Bambu PLA Basic @BBL P1S 0.4 nozzle  nozzle 230 C  flow 0.98
 
 Plates
-  plate 1: Calibration tower x1, 35.2 x 20 x 42 mm; Tower body (filament 1), Label 230 (filament 1), Label 225 (filament 1), Label 220 (filament 1), Label 215 (filament 1), Label 210 (filament 1)
+  plate 1: Calibration tower x1, 42.2 x 20 x 42 mm; Tower body (filament 1), Label 230 (filament 1), Label 225 (filament 1), Label 220 (filament 1), Label 215 (filament 1), Label 210 (filament 1)
 
 Calibration tower: 5 bands of 8 mm, 230 C at the bottom down to 210 C at the top
+  Tower brim: auto_brim (from the job or the preset; the builder adds none)
 
 Layer G-code (4 steps)
   plate 1  z 10.2  temperature 225

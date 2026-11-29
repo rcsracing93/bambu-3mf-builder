@@ -226,6 +226,9 @@ def content_checks(name, jobfile, gcodes, f3mf=None):
             if not res:
                 out.append(("calibration %s" % t, False, "the check module measured nothing (NOT CHECKED)"))
     tw = raw.get("temperature_tower")
+    if tw and tw.get("shape") == "calibration":
+        import tower_check                                    # M104 per band and the brim of the calibration tower
+        out += [("tower: %s" % n, ok, d) for n, ok, d in tower_check.checks(jobfile, gcodes)]
     if tw and tw.get("shape") != "calibration":
         want = [(tw["first_z"] + i * tw["step_height"], tw["start"] + i * tw["step"]) for i in range(int(tw["steps"]))]
         g = by_plate.get(int(tw.get("plate", 1)))

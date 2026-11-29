@@ -8,16 +8,20 @@ that only touched would share edges, which the 3MF reader merges into non-manifo
 Coordinates: x runs left to right, y front (-7) to back (+7), z up from the bed. One band is 8 mm high; the tower is 14 mm deep.
 
     x -15.4 .. -4.2   label wall (11.2 mm), full height, the number (3 digits, 9.0 mm) is cut 0.6 mm into its front face
-    x  -4.2 ..  5.8   slot, open front and back, 6.8 mm high; a 1.2 mm roof slab bridges it (10 mm span)
-    x   5.8 ..  9.8   support wall for the roof (4 mm)
-    x   9.8 .. 13.8   overhang wedge: underside rises at 45 degrees for 2 mm, then at 30 degrees for 2 mm
-                      (angles from the horizontal plane; the wedge top is flat at the band top)
+    x  -4.2 .. 10.8   slot, open front and back, 6.8 mm high; a 1.2 mm roof slab bridges it (15 mm span)
+    x  10.8 .. 14.8   support wall for the roof (4 mm)
+    x  14.8 .. 20.8   overhang wedge: underside rises at 45 degrees for 2 mm, then at 30 degrees for 2 mm, then at 20 degrees
+                      for 2 mm (angles from the horizontal plane; the wedge top is flat at the band top)
     pins: two 3 mm pins in the slot, side by side 6 mm apart in x, so the gap between them faces the front. They stand on the
           slot floor (the roof slab of the band below) and are 5.6 mm tall, so their tops are 1.2 mm under the roof slab.
+    fin:  a 1.5 mm thin wall (8 mm front to back) in the slot, right of the pins, standing on the slot floor, 5.6 mm tall.
+          One per band: it is supported from below, and each temperature has its own fin to look at and to snap. It is beside
+          the pins, so it does not hide their gap or the number.
 
-Band 1 stands on a 2 mm base plate (35.2 x 20 mm, 3 mm wider than the body on each side). Highest temperature at the bottom.
+Band 1 stands on a 2 mm base plate (42.2 x 20 mm, 3 mm wider than the body on each side). Highest temperature at the bottom.
 v1.1.1: deeper body (10 -> 14 mm), 4 mm support wall, 2 mm base, 1.2 mm roof and 3 mm pins, after a Silk PLA print broke too easily
 when taken off the plate; the pins turned 90 degrees so the stringing shows from the front.
+v1.4.0: bridge 10 -> 15 mm, a third overhang step (20 degrees from horizontal) and the thin fin.
 """
 import math
 
@@ -25,18 +29,20 @@ from .mesh import Mesh
 
 BAND_H = 8.0
 BASE_T = 2.0
-BASE_X = (-18.4, 16.8)
+BASE_X = (-18.4, 23.8)
 BASE_Y = (-10.0, 10.0)
 Y0, Y1 = -7.0, 7.0
 WALL_X = (-15.4, -4.2)                 # label wall
-SLOT_X = (-4.2, 5.8)
-SUP_X = (5.8, 9.8)                     # support wall under the roof, 4 mm
-WEDGE_X = (9.8, 13.8)
+SLOT_X = (-4.2, 10.8)                  # the bridge span
+SUP_X = (10.8, 14.8)                   # support wall under the roof, 4 mm
+WEDGE_X = (14.8, 20.8)
 ROOF_T = 1.2
 ROOF_OVERLAP = 0.2                     # the roof slab reaches this far into both walls
-SLOT_CENTER = (SLOT_X[0] + SLOT_X[1]) / 2.0
 PIN_R, PIN_SIDES, PIN_DX, PIN_H, PIN_SINK = 1.5, 16, 3.0, 5.6, 0.4
-OVERHANG_DEG = (45.0, 30.0)            # from the horizontal plane, nearest the wall first
+PIN_CENTER = 1.8                       # middle of the pin pair: 1.5 mm from the label wall to the left pin, the fin on the right
+FIN_X = (7.8, 9.3)                     # 1.5 mm thin fin: 1.5 mm from the right pin and from the support wall
+FIN_Y = (-4.0, 4.0)
+OVERHANG_DEG = (45.0, 30.0, 20.0)      # from the horizontal plane, nearest the wall first
 OVERHANG_RUN = 2.0                     # horizontal length of each overhang step
 DIGIT_W, DIGIT_H, STROKE, DIGIT_GAP = 2.4, 3.6, 0.6, 0.9
 FACE_MARGIN = 1.0                      # least bare face left of the first and right of the last digit
@@ -157,22 +163,24 @@ def tower_height(n):
     return BASE_T + BAND_H * n
 
 
-def _wedge_rises():
-    r1 = OVERHANG_RUN * math.tan(math.radians(OVERHANG_DEG[0]))
-    r2 = OVERHANG_RUN * math.tan(math.radians(OVERHANG_DEG[1]))
-    return r1, r1 + r2
+def _wedge_points():
+    """[(x, rise above the band bottom)] of the underside, one point at the end of each overhang step."""
+    out, rise = [], 0.0
+    for i, deg in enumerate(OVERHANG_DEG, 1):
+        rise += OVERHANG_RUN * math.tan(math.radians(deg))
+        out.append((round(WEDGE_X[0] + i * OVERHANG_RUN, 6), rise))
+    return out
 
 
 def _wedge_polygon(n):
     xw0, xw1 = WEDGE_X
-    xm = xw0 + OVERHANG_RUN
-    r1, r2 = _wedge_rises()
+    steps = _wedge_points()
     xl = xw0 - 0.5                                          # reaches into the support wall
     z1 = band_bottom(1)
     poly = [(xl, z1), (xw0, z1)]
     for k in range(1, n + 1):
         zb = band_bottom(k)
-        poly += [(xm, round(zb + r1, 6)), (xw1, round(zb + r2, 6)), (xw1, zb + BAND_H)]
+        poly += [(x, round(zb + rise, 6)) for x, rise in steps] + [(xw1, zb + BAND_H)]
         if k < n:
             poly.append((xw0, zb + BAND_H))                  # notch tip: the next band's underside starts here
     poly.append((xl, zb + BAND_H))
@@ -232,7 +240,8 @@ def body_mesh(n):
         zb = band_bottom(k)
         sh.box(SLOT_X[0] - ROOF_OVERLAP, SLOT_X[1] + ROOF_OVERLAP, Y0, Y1, zb + BAND_H - ROOF_T, zb + BAND_H)
         for dx in (-PIN_DX, PIN_DX):                       # side by side, so the gap between them faces the front
-            sh.cylinder(round(SLOT_CENTER + dx, 6), 0.0, zb - PIN_SINK, zb + PIN_H, PIN_R, PIN_SIDES)
+            sh.cylinder(round(PIN_CENTER + dx, 6), 0.0, zb - PIN_SINK, zb + PIN_H, PIN_R, PIN_SIDES)
+        sh.box(FIN_X[0], FIN_X[1], FIN_Y[0], FIN_Y[1], zb - PIN_SINK, zb + PIN_H)
     return sh.mesh.finish()
 
 
